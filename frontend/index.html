@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TrafficNet — Smart Traffic Predictor</title>
+  <link rel="stylesheet" href="style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="header-left">
+      <div class="logo">🚦</div>
+      <div>
+        <div class="app-name">TrafficNet</div>
+        <div class="app-sub">Perceptron Neural Classifier</div>
+      </div>
+    </div>
+    <div class="badge" id="status-badge">
+      <span class="badge-dot"></span>
+      <span id="status-text">Ready</span>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ── STEP 1: TRAIN ── -->
+    <div class="card" id="card-train">
+      <div class="card-label">Step 1</div>
+      <h2>🧠 Train the Model</h2>
+      <p class="card-desc">Teach the neural network using 960 traffic samples. More epochs = more learning rounds.</p>
+
+      <div class="slider-group">
+        <div class="slider-row">
+          <div class="slider-info">
+            <span class="slider-name">Epochs</span>
+            <span class="slider-hint">How many times to study the data</span>
+          </div>
+          <span class="slider-val" id="epochs-val">100</span>
+        </div>
+        <input type="range" id="epochs" min="10" max="300" value="100" step="10"/>
+        <div class="slider-ends"><span>10 (fast)</span><span>300 (thorough)</span></div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-row">
+          <div class="slider-info">
+            <span class="slider-name">Learning Rate</span>
+            <span class="slider-hint">How much to adjust when wrong</span>
+          </div>
+          <span class="slider-val" id="lr-val">0.010</span>
+        </div>
+        <input type="range" id="lr" min="1" max="50" value="10" step="1"/>
+        <div class="slider-ends"><span>0.001 (careful)</span><span>0.050 (aggressive)</span></div>
+      </div>
+
+      <button class="btn-main" id="btn-train">▶ Train Model</button>
+
+      <!-- Results appear after training -->
+      <div id="train-results" style="display:none">
+        <div class="divider"></div>
+
+        <div class="result-label">📊 Results</div>
+        <div class="accuracy-hero">
+          <div class="accuracy-num" id="m-accuracy">—</div>
+          <div class="accuracy-label">Overall Accuracy</div>
+        </div>
+
+        <div class="f1-grid">
+          <div class="f1-card low">
+            <div class="f1-icon">🟢</div>
+            <div class="f1-val" id="m-low">—</div>
+            <div class="f1-name">Low Traffic</div>
+            <div class="f1-sub">F1 Score</div>
+          </div>
+          <div class="f1-card med">
+            <div class="f1-icon">🟡</div>
+            <div class="f1-val" id="m-med">—</div>
+            <div class="f1-name">Medium Traffic</div>
+            <div class="f1-sub">F1 Score</div>
+          </div>
+          <div class="f1-card heavy">
+            <div class="f1-icon">🔴</div>
+            <div class="f1-val" id="m-heavy">—</div>
+            <div class="f1-name">Heavy Traffic</div>
+            <div class="f1-sub">F1 Score</div>
+          </div>
+        </div>
+
+        <div class="section-title">📈 Learning Curve <span class="tip">Shows accuracy improving each epoch</span></div>
+        <canvas id="canvas-training" height="140"></canvas>
+
+        <div class="section-title">🔲 Confusion Matrix <span class="tip">What the model predicted vs reality</span></div>
+        <div id="confusion-matrix"></div>
+      </div>
+    </div>
+
+    <!-- ── STEP 2: PREDICT ── -->
+    <div class="card" id="card-predict">
+      <div class="card-label">Step 2</div>
+      <h2>⚡ Predict Traffic</h2>
+      <p class="card-desc">Adjust the conditions below and see what congestion level the model predicts.</p>
+
+      <div class="input-grid">
+        <div class="input-block">
+          <label>🚗 Vehicle Count <strong id="v-vehicles">250</strong></label>
+          <input type="range" id="f-vehicles" min="0" max="500" value="250" step="5"/>
+          <div class="slider-ends"><span>0 (empty)</span><span>500 (packed)</span></div>
+        </div>
+
+        <div class="input-block">
+          <label>🕐 Time of Day <strong id="v-time">12:00</strong></label>
+          <input type="range" id="f-time" min="0" max="23" value="12"/>
+          <div class="slider-ends"><span>12am (night)</span><span>11pm</span></div>
+        </div>
+
+        <div class="input-block">
+          <label>⏱ Signal Timing <strong id="v-signal">60s</strong></label>
+          <input type="range" id="f-signal" min="20" max="120" value="60"/>
+          <div class="slider-ends"><span>20s (short)</span><span>120s (long)</span></div>
+        </div>
+
+        <div class="input-block">
+          <label>🌤 Weather Conditions</label>
+          <div class="weather-btns" id="f-weather">
+            <button class="w-btn active" data-val="0">☀️ Clear</button>
+            <button class="w-btn" data-val="1">🌧️ Rain</button>
+            <button class="w-btn" data-val="2">🌫️ Fog</button>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn-main green" id="btn-predict">⚡ Predict Now</button>
+
+      <div id="predict-result" style="display:none">
+        <div class="divider"></div>
+        <div class="prediction-box" id="prediction-box">
+          <div class="pred-emoji" id="pred-emoji">🟢</div>
+          <div class="pred-text" id="pred-text">LOW CONGESTION</div>
+          <div class="pred-sub">Model is <strong id="pred-conf">—</strong> confident</div>
+        </div>
+
+        <div class="section-title">Confidence Breakdown</div>
+        <div class="conf-bars">
+          <div class="conf-row">
+            <span class="conf-label">🟢 Low</span>
+            <div class="conf-track"><div class="conf-fill low" id="bar-low"></div></div>
+            <span class="conf-pct" id="pct-low">0%</span>
+          </div>
+          <div class="conf-row">
+            <span class="conf-label">🟡 Medium</span>
+            <div class="conf-track"><div class="conf-fill med" id="bar-med"></div></div>
+            <span class="conf-pct" id="pct-med">0%</span>
+          </div>
+          <div class="conf-row">
+            <span class="conf-label">🔴 Heavy</span>
+            <div class="conf-track"><div class="conf-fill heavy" id="bar-heavy"></div></div>
+            <span class="conf-pct" id="pct-heavy">0%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── STEP 3: SIMULATE ── -->
+    <div class="card wide" id="card-sim">
+      <div class="card-label">Step 3</div>
+      <h2>🕐 24-Hour Traffic Simulation</h2>
+      <p class="card-desc">See how the model predicts congestion across every hour of the day — from midnight to midnight.</p>
+      <button class="btn-main" id="btn-sim">▶ Run Simulation</button>
+
+      <div id="sim-results" style="display:none">
+        <div class="divider"></div>
+        <div class="sim-legend">
+          <span class="leg-item low">🟢 Low Congestion</span>
+          <span class="leg-item med">🟡 Medium Congestion</span>
+          <span class="leg-item heavy">🔴 Heavy Congestion</span>
+        </div>
+        <canvas id="canvas-sim" height="180"></canvas>
+        <div class="hour-labels" id="hour-labels"></div>
+      </div>
+    </div>
+
+    <!-- ── STEP 4: DATASET ── -->
+    <div class="card wide" id="card-data">
+      <div class="card-label">Step 4</div>
+      <h2>📦 Dataset Overview</h2>
+      <p class="card-desc">Explore the 1,200 traffic samples used to train and test the model.</p>
+      <button class="btn-main" id="btn-data">📊 Load Stats</button>
+
+      <div id="data-results" style="display:none">
+        <div class="divider"></div>
+        <div class="data-grid">
+          <div class="data-half">
+            <div class="section-title">Sample Distribution <span class="tip">How many of each type</span></div>
+            <canvas id="canvas-dist" height="180"></canvas>
+          </div>
+          <div class="data-half">
+            <div class="section-title">Congestion by Hour <span class="tip">Average congestion level 0-2</span></div>
+            <canvas id="canvas-hourly" height="180"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer>
+    TrafficNet · Perceptron Neural Classifier · ANN Module Project
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
